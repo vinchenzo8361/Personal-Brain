@@ -6,6 +6,7 @@ import {
   Route,
   Sparkles,
 } from 'lucide-react';
+import SaveStatus from './SaveStatus.jsx';
 
 export const NAV_ITEMS = [
   { id: 'brain', label: 'Brain', icon: BrainCircuit },
@@ -16,7 +17,13 @@ export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
 ];
 
-export default function TopNav({ activeView, onChangeView }) {
+export default function TopNav({
+  activeView,
+  onChangeView,
+  saveState,
+  storagePersistence,
+  onSaveNow,
+}) {
   return (
     <header className="top-nav">
       <button
@@ -47,9 +54,11 @@ export default function TopNav({ activeView, onChangeView }) {
         })}
       </nav>
 
-      <div className="nav-status" title="Database persistence arrives in Part B">
-        <span className="status-chip">Part A · Preview Data</span>
-      </div>
+      <SaveStatus
+        saveState={saveState}
+        storagePersistence={storagePersistence}
+        onSaveNow={onSaveNow}
+      />
     </header>
   );
 }

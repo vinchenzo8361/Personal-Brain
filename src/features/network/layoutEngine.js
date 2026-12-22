@@ -109,11 +109,32 @@ export function findRadialSlot(parentNode, existingNodes, preferredDistance = 11
  * Every other node (and always `central`) stays locked at its current coordinates.
  * Stops synchronously once settled — never leaves a running animation loop.
  */
-export function settleLocalNodes(allNodes, connections, movingIds, iterations = 48) {
+export function settleLocalNodes(allNodes, connections, movingIds, iterations = 42) {
   const movingSet = new Set(movingIds);
   if (movingSet.size === 0) return allNodes;
 
-  const simNodes = allNodes.map((node) => {
+  // Compute local bounding region around moving nodes so large brains stay fast
+  const LOCAL_RADIUS = 280;
+  const movingCoords = allNodes
+    .filter((n) => movingSet.has(n.id))
+    .map((n) => ({ x: n.position?.x ?? 0, y: n.position?.y ?? 0 }));
+
+  const neighborIds = new Set();
+  for (const conn of connections) {
+    if (movingSet.has(conn.sourceId)) neighborIds.add(conn.targetId);
+    if (movingSet.has(conn.targetId)) neighborIds.add(conn.sourceId);
+  }
+
+  const localNodes = allNodes.filter((node) => {
+    if (movingSet.has(node.id) || neighborIds.has(node.id) || node.type === 'central') {
+      return true;
+    }
+    const nx = node.position?.x ?? 0;
+    const ny = node.position?.y ?? 0;
+    return movingCoords.some((m) => Math.hypot(nx - m.x, ny - m.y) <= LOCAL_RADIUS);
+  });
+
+  const simNodes = localNodes.map((node) => {
     const isCentral = node.type === 'central';
     const isMoving = !isCentral && !node.position?.locked && movingSet.has(node.id);
     return {

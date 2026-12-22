@@ -4,14 +4,18 @@ import {
   ExternalLink,
   FileText,
   Lock,
+  Pencil,
+  Check,
   X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { getNodeTypeMeta } from '../../data/nodeTypes.js';
 import { getRelationshipMeta } from '../../data/relationshipTypes.js';
 
 /**
- * Side panel displaying details and connections for the currently selected node.
- * Editing and IndexedDB saving arrive in Parts B and C.
+ * Wider right-side inspector displaying full node details and connections.
+ * Includes direct Title / Description editing wired to IndexedDB auto-save
+ * and the manual Save button (full creation & organization arrive in Part C).
  */
 export default function NodeSidePanel({
   node,
@@ -19,7 +23,15 @@ export default function NodeSidePanel({
   connections,
   onClose,
   onSelectNode,
+  onUpdateNode,
 }) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Reset inline editor cleanly whenever the selected node changes
+  useEffect(() => {
+    setIsEditing(false);
+  }, [node?.id]);
+
   if (!node) return null;
 
   const meta = getNodeTypeMeta(node.type);
@@ -37,6 +49,8 @@ export default function NodeSidePanel({
     .filter((c) => c.targetId === node.id)
     .map((conn) => ({ conn, other: nodeById.get(conn.sourceId) }))
     .filter((item) => item.other);
+
+  const isCentral = node.type === 'central';
 
   return (
     <aside className="side-panel" aria-label={`Details for ${node.title}`}>
@@ -56,7 +70,7 @@ export default function NodeSidePanel({
             />
             {meta.label}
           </span>
-          {node.type === 'central' && (
+          {isCentral && (
             <span className="meta-pill">
               <Lock size={11} aria-hidden="true" />
               Fixed Anchor
@@ -67,15 +81,29 @@ export default function NodeSidePanel({
           )}
         </div>
 
-        <button
-          type="button"
-          className="icon-close-btn"
-          onClick={onClose}
-          title="Close inspector"
-          aria-label="Close panel"
-        >
-          <X size={16} />
-        </button>
+        <div className="side-panel-actions">
+          {!isCentral && (
+            <button
+              type="button"
+              className={`panel-action-btn ${isEditing ? 'is-active' : ''}`}
+              onClick={() => setIsEditing((prev) => !prev)}
+              title={isEditing ? 'Finish editing' : 'Edit title and content'}
+              aria-pressed={isEditing}
+            >
+              {isEditing ? <Check size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />}
+              <span>{isEditing ? 'Done' : 'Edit'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-close-btn"
+            onClick={onClose}
+            title="Close inspector"
+            aria-label="Close panel"
+          >
+            <X size={16} />
+          </button>
+        </div>
       </header>
 
       <div className="side-panel-body">
@@ -92,10 +120,45 @@ export default function NodeSidePanel({
           </div>
         )}
 
-        <h2 className="panel-title">{node.title}</h2>
-        <p className="panel-content">
-          {node.content || 'No description added yet.'}
-        </p>
+        {isEditing && !isCentral ? (
+          <div className="inline-editor">
+            <label className="editor-label" htmlFor="node-title-input">
+              Title
+            </label>
+            <input
+              id="node-title-input"
+              type="text"
+              className="editor-input"
+              value={node.title}
+              onChange={(event) => onUpdateNode(node.id, { title: event.target.value })}
+              placeholder="Node title"
+            />
+
+            <label className="editor-label" htmlFor="node-content-input">
+              Notes / Content
+            </label>
+            <textarea
+              id="node-content-input"
+              className="editor-textarea"
+              rows={6}
+              value={node.content}
+              onChange={(event) => onUpdateNode(node.id, { content: event.target.value })}
+              placeholder="Write knowledge notes, observations, or details..."
+            />
+
+            <p className="editor-hint">
+              Changes auto-save to IndexedDB shortly after you pause typing, or
+              click Save in the top bar anytime.
+            </p>
+          </div>
+        ) : (
+          <>
+            <h2 className="panel-title">{node.title}</h2>
+            <p className="panel-content">
+              {node.content || 'No description added yet.'}
+            </p>
+          </>
+        )}
 
         {/* Source metadata block */}
         {node.type === 'source' && node.sourceMeta && (
@@ -245,14 +308,15 @@ export default function NodeSidePanel({
           </section>
         )}
 
-        {/* Linked documents slot (schema ready for Part B / Part D) */}
+        {/* Linked documents slot (schema ready in IndexedDB for Part D) */}
         <section className="panel-section">
           <h3 className="panel-section-title">Linked Documents</h3>
           <div className="empty-slot">
             <FileText size={14} aria-hidden="true" />
             <span>
-              Document linking and merging arrive in Part D. Documents will stay
-              in your Library while linking straight to nodes here.
+              Document linking and merging arrive in Part D. The database table
+              is already ready so documents stay in your Library while linking
+              straight to nodes here.
             </span>
           </div>
         </section>

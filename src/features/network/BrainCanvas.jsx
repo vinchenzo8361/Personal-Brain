@@ -126,6 +126,14 @@ export default function BrainCanvas({
     });
   };
 
+  // Fit once async IndexedDB nodes finish loading
+  useEffect(() => {
+    if (!hasFittedOnceRef.current && nodes.length > 0) {
+      hasFittedOnceRef.current = true;
+      fitBrainToView(true);
+    }
+  }, [nodes.length]);
+
   // Smoothly focus camera when parent requests jumping to a specific node
   useEffect(() => {
     if (!focusRequest?.nodeId) return;
@@ -159,7 +167,7 @@ export default function BrainCanvas({
       const ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (!hasFittedOnceRef.current) {
+      if (!hasFittedOnceRef.current && latestRef.current.nodes.length > 0) {
         hasFittedOnceRef.current = true;
         fitBrainToView(true);
       }

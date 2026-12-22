@@ -38,7 +38,7 @@ function drawBackground(ctx, width, height, camera) {
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  const ringRadii = [180, 340, 520, 740];
+  const ringRadii = [210, 360, 520, 680, 860];
   ctx.lineWidth = 1 / Math.max(camera.zoom, 0.35);
 
   for (let i = 0; i < ringRadii.length; i += 1) {
@@ -46,14 +46,14 @@ function drawBackground(ctx, width, height, camera) {
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.strokeStyle =
-      i === 0 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(148, 163, 184, 0.045)';
+      i === 0 ? 'rgba(56, 189, 248, 0.085)' : 'rgba(148, 163, 184, 0.042)';
     ctx.setLineDash(i % 2 === 1 ? [4 / camera.zoom, 8 / camera.zoom] : []);
     ctx.stroke();
   }
   ctx.setLineDash([]);
 
   // Very faint cardinal axis hairlines through (0, 0)
-  const axisLen = 820;
+  const axisLen = 960;
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.04)';
   ctx.beginPath();
   ctx.moveTo(-axisLen, 0);
@@ -67,16 +67,16 @@ function drawBackground(ctx, width, height, camera) {
 
 function drawClusterHalos(ctx, nodes, camera) {
   // Soft organic cluster glows around major topics so macro structure reads from afar
-  const haloBoost = camera.zoom < 0.7 ? 1 : 0.55;
+  const haloBoost = camera.zoom < 0.65 ? 0.95 : 0.45;
   for (const node of nodes) {
     if (node.type !== 'topic') continue;
     const x = node.position?.x ?? 0;
     const y = node.position?.y ?? 0;
-    const radius = 145;
+    const radius = 175;
 
     const grad = ctx.createRadialGradient(x, y, 8, x, y, radius);
-    grad.addColorStop(0, `rgba(56, 189, 248, ${0.075 * haloBoost})`);
-    grad.addColorStop(0.55, `rgba(45, 212, 191, ${0.028 * haloBoost})`);
+    grad.addColorStop(0, `rgba(56, 189, 248, ${0.068 * haloBoost})`);
+    grad.addColorStop(0.55, `rgba(45, 212, 191, ${0.025 * haloBoost})`);
     grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
