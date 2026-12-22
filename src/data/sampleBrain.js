@@ -6,27 +6,29 @@ import {
 } from '../models/factories.js';
 import { getNodeTypeMeta } from './nodeTypes.js';
 import { SAMPLE_CROSS_LINKS, SAMPLE_TOPICS } from './sampleBrainContent.js';
+import { EXTRA_CROSS_LINKS, EXTRA_SUBTOPICS_BY_TOPIC } from './sampleBrainContentExtra.js';
 
 /**
- * Deterministic generator for the expanded starter sample brain (~200 nodes).
+ * Deterministic generator for the v2 biological-neuron-morphology sample brain.
  *
- * Features:
- * - Permanent central `Personal Brain` node fixed at (0, 0).
- * - 11 major topics arranged organically around the center with natural jitter.
- * - Subtopics and leaves fan outward radially from their parent branch.
- * - One-time deterministic anti-overlap relaxation keeps clusters clean,
- *   sprawling, and biological without cramming nodes on top of each other.
- * - Seeded ONCE on first launch into IndexedDB (Part B); reloading never
- *   duplicates or resets user edits.
+ * Morphology highlights:
+ * - Central `Personal Brain` soma permanently fixed at (0, 0).
+ * - Asymmetric multipolar neuron silhouette (elongated sweeping axon-like
+ *   pathway toward the right through Transportation -> Infrastructure/Energy,
+ *   apical dendrite crown stretching upward, and sweeping basal arbors left/down).
+ * - Varying branch lengths and irregular fork angles for a truly organic feel.
+ * - ~295+ richly written nodes across 11 topics with ~125 cross-topic pathways.
  */
 
-const SAMPLE_TIMESTAMP = '2026-12-22T12:00:00.000Z';
+export const SAMPLE_VERSION = 2;
+export const SAMPLE_V1_TIMESTAMP = '2026-12-22T12:00:00.000Z';
+export const SAMPLE_TIMESTAMP = '2026-12-22T18:00:00.000Z';
 
 function degToRad(deg) {
   return (deg * Math.PI) / 180;
 }
 
-/** Deterministic small offset so clusters feel organic instead of rigid geometry. */
+/** Deterministic pseudo-random value in [-magnitude, +magnitude]. */
 function hashJitter(str, magnitude) {
   let hash = 2166136261;
   for (let i = 0; i < str.length; i += 1) {
@@ -38,11 +40,11 @@ function hashJitter(str, magnitude) {
 }
 
 /**
- * Brief deterministic overlap resolver run strictly while constructing the
- * initial sample coordinates. Anchors `central` and gently preserves each
- * topic's sector so the 11 clusters stay distinct and balanced.
+ * Brief deterministic overlap resolver that clears cramped leaves while
+ * preserving the asymmetric multipolar neuron silhouette (central & topics
+ * stay anchored to their organic dendrite trunks).
  */
-function relaxSamplePositions(nodes, iterations = 36) {
+function relaxNeuronPositions(nodes, iterations = 38) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
   for (let iter = 0; iter < iterations; iter += 1) {
@@ -60,13 +62,12 @@ function relaxSamplePositions(nodes, iterations = 36) {
         let dy = b.position.y - a.position.y;
         let dist = Math.hypot(dx, dy);
 
-        // Give slightly wider spacing to higher-level nodes so labels stay readable
         const extraPad =
           a.type === 'topic' || b.type === 'topic'
-            ? 56
+            ? 60
             : a.type === 'subtopic' || b.type === 'subtopic'
-              ? 38
-              : 32;
+              ? 42
+              : 34;
         const minDist = rA + rB + extraPad;
 
         if (dist === 0) {
@@ -76,7 +77,7 @@ function relaxSamplePositions(nodes, iterations = 36) {
         }
 
         if (dist < minDist) {
-          const push = (minDist - dist) * 0.42;
+          const push = (minDist - dist) * 0.44;
           const nx = dx / dist;
           const ny = dy / dist;
 
@@ -98,16 +99,16 @@ function relaxSamplePositions(nodes, iterations = 36) {
         }
       }
 
-      // Gentle radial tether toward each node's parent branch so clusters stay cohesive
+      // Gentle parent tether prevents wandering twigs from detaching from their dendrite
       if (a.type !== 'topic' && a.parentTopicId) {
         const parent = byId.get(a.parentTopicId);
         if (parent) {
-          const targetDist = a.type === 'subtopic' ? 165 : 108;
+          const maxDist = a.type === 'subtopic' ? 275 : 180;
           const dx = a.position.x - parent.position.x;
           const dy = a.position.y - parent.position.y;
           const dist = Math.hypot(dx, dy) || 1;
-          if (dist > targetDist + 35) {
-            const pull = (dist - (targetDist + 35)) * 0.08;
+          if (dist > maxDist) {
+            const pull = (dist - maxDist) * 0.12;
             a.position.x -= (dx / dist) * pull;
             a.position.y -= (dy / dist) * pull;
           }
@@ -145,7 +146,7 @@ export function buildSampleBrain() {
       type: 'central',
       title: 'Personal Brain',
       content:
-        'The permanent center of your external knowledge network. Every topic, subtopic, note, idea, question, and source grows outward from here.',
+        'The permanent cell body (soma) of your external knowledge brain. Major subject dendrites grow outward organically and branch into interconnected subtopics, concepts, discoveries, questions, ideas, and sources.',
       position: { x: 0, y: 0, locked: true },
       isSample: false,
       createdAt: SAMPLE_TIMESTAMP,
@@ -153,13 +154,12 @@ export function buildSampleBrain() {
     }),
   ];
 
-  // Track exact IDs generated for child entries so cross-links stay strictly valid
   const generatedIds = new Set(['node-central']);
 
   for (const topic of SAMPLE_TOPICS) {
-    const topicAngle = degToRad(topic.angleDeg);
-    const topicX = Math.cos(topicAngle) * topic.radius;
-    const topicY = Math.sin(topicAngle) * topic.radius;
+    const topicX = topic.x ?? Math.cos(degToRad(topic.angleDeg)) * topic.radius;
+    const topicY = topic.y ?? Math.sin(degToRad(topic.angleDeg)) * topic.radius;
+    const trunkAngle = degToRad(topic.trunkAngleDeg ?? topic.angleDeg);
 
     nodes.push(
       createNode({
@@ -177,14 +177,24 @@ export function buildSampleBrain() {
     generatedIds.add(topic.id);
 
     const topicPrefix = topic.id.replace(/^node-/, '');
-    const subCount = topic.subtopics.length;
-    const subSpread = Math.min(0.68, Math.max(0.42, (subCount - 1) * 0.24));
+    const extraSubs = EXTRA_SUBTOPICS_BY_TOPIC[topic.id] || [];
+    const allSubtopics = [...topic.subtopics, ...extraSubs];
+    const subCount = allSubtopics.length;
 
-    topic.subtopics.forEach((sub, sIdx) => {
-      const subOffset =
-        subCount === 1 ? 0 : (sIdx / (subCount - 1) - 0.5) * subSpread * 2;
-      const subAngle = topicAngle + subOffset + hashJitter(sub.id, 0.08);
-      const subDist = 175 + hashJitter(`${sub.id}-d`, 34);
+    // Asymmetric dendritic fan spread — varies organically per topic
+    const fanHalf = Math.min(0.95, Math.max(0.55, (subCount - 1) * 0.21));
+
+    allSubtopics.forEach((sub, sIdx) => {
+      const normalized = subCount === 1 ? 0 : sIdx / (subCount - 1) - 0.5;
+      const subAngle =
+        trunkAngle + normalized * fanHalf * 2 + hashJitter(sub.id, 0.22);
+
+      // Vary dendrite fork length noticeably so branches never sit on neat rings
+      const subDist =
+        165 +
+        (sIdx % 3 === 1 ? 58 : sIdx % 3 === 2 ? 26 : 0) +
+        hashJitter(`${sub.id}-len`, 34);
+
       const subX = topicX + Math.cos(subAngle) * subDist;
       const subY = topicY + Math.sin(subAngle) * subDist;
 
@@ -204,18 +214,18 @@ export function buildSampleBrain() {
       generatedIds.add(sub.id);
 
       const childCount = sub.children.length;
-      const childSpread = Math.min(1.05, Math.max(0.45, (childCount - 1) * 0.29));
+      const childSpread = Math.min(1.12, Math.max(0.45, (childCount - 1) * 0.3));
 
       sub.children.forEach((entry, cIdx) => {
         const [suffix, type, title, content, sourceMeta] = entry;
         const id = `node-${topicPrefix}-${suffix}`;
-        const childOffset =
-          childCount === 1
-            ? 0
-            : (cIdx / (childCount - 1) - 0.5) * childSpread * 2;
-        const childAngle = subAngle + childOffset + hashJitter(id, 0.12);
-        const tierPush = cIdx % 2 === 1 ? 38 : 0;
-        const childDist = 112 + tierPush + hashJitter(`${id}-r`, 20);
+        const childNorm = childCount === 1 ? 0 : cIdx / (childCount - 1) - 0.5;
+        const childAngle =
+          subAngle + childNorm * childSpread * 2 + hashJitter(id, 0.24);
+
+        // Staggered organic twig lengths (gives branching arbor texture!)
+        const twigTier = cIdx % 3 === 1 ? 48 : cIdx % 3 === 2 ? 22 : 0;
+        const childDist = 96 + twigTier + hashJitter(`${id}-twig`, 26);
 
         nodes.push(
           createNode({
@@ -240,10 +250,9 @@ export function buildSampleBrain() {
     });
   }
 
-  // Spread overlapping starter nodes organically while keeping macro clusters distinct
-  relaxSamplePositions(nodes, 40);
+  relaxNeuronPositions(nodes, 42);
 
-  // Structural parent-branch links (`part_of`)
+  // Structural dendritic branch links (`part_of`)
   const structuralConnections = nodes
     .filter((node) => node.parentTopicId)
     .map((node) =>
@@ -260,10 +269,11 @@ export function buildSampleBrain() {
       })
     );
 
-  // Cross-topic semantic links (skip any whose endpoints aren't present)
+  // Inter-branch synaptic cross-links
+  const allCross = [...SAMPLE_CROSS_LINKS, ...EXTRA_CROSS_LINKS];
   const crossConnections = [];
-  for (let i = 0; i < SAMPLE_CROSS_LINKS.length; i += 1) {
-    const [sourceId, targetId, relationshipType, note] = SAMPLE_CROSS_LINKS[i];
+  for (let i = 0; i < allCross.length; i += 1) {
+    const [sourceId, targetId, relationshipType, note] = allCross[i];
     if (!generatedIds.has(sourceId) || !generatedIds.has(targetId)) {
       continue;
     }

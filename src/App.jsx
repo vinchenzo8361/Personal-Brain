@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import TopNav from './components/TopNav.jsx';
 import WorkspacePlaceholder from './components/WorkspacePlaceholder.jsx';
 import NodeSidePanel from './features/knowledge/NodeSidePanel.jsx';
+import TopicWorkspaceView from './features/knowledge/TopicWorkspaceView.jsx';
 import BrainCanvas from './features/network/BrainCanvas.jsx';
 import { useBrainDatabase } from './hooks/useBrainDatabase.js';
 
 /**
- * Personal Knowledge Brain — Part B (Database and Persistent Storage)
+ * Personal Knowledge Brain — Part B (Database, Neuron Layout & Full Topic View)
  *
  * Loads and persists all knowledge locally in IndexedDB via Dexie.js.
- * The expanded ~182-node sample brain is seeded strictly once on first launch.
+ * Supports switching seamlessly between the biological neuron network and a
+ * full-screen dedicated Topic Workspace using the exact same underlying data.
  */
 export default function App() {
   const {
@@ -27,6 +29,7 @@ export default function App() {
 
   const [activeView, setActiveView] = useState('brain');
   const [selectedNodeId, setSelectedNodeId] = useState(null);
+  const [openTopicId, setOpenTopicId] = useState(null);
   const [focusRequest, setFocusRequest] = useState(null);
 
   const selectedNode = useMemo(
@@ -41,16 +44,35 @@ export default function App() {
     }
   }, []);
 
-  // Allow Escape to close the selected node side panel cleanly
+  const handleOpenTopic = useCallback((topicId) => {
+    setOpenTopicId(topicId);
+    setActiveView('brain');
+  }, []);
+
+  const handleBackToBrain = useCallback(() => {
+    const returnNodeId = openTopicId;
+    setOpenTopicId(null);
+    setActiveView('brain');
+    if (returnNodeId) {
+      setSelectedNodeId(returnNodeId);
+    }
+  }, [openTopicId]);
+
+  const handleChangeView = useCallback((nextView) => {
+    setActiveView(nextView);
+    setOpenTopicId(null);
+  }, []);
+
+  // Allow Escape to close the side panel cleanly
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !openTopicId) {
         setSelectedNodeId(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [openTopicId]);
 
   if (loadState === 'loading') {
     return (
@@ -84,51 +106,67 @@ export default function App() {
     );
   }
 
-  const showingWorkspacePanel = activeView !== 'brain';
+  const showingTopicWorkspace = Boolean(openTopicId);
+  const showingWorkspacePanel = !showingTopicWorkspace && activeView !== 'brain';
 
   return (
     <div className="app-shell">
       <TopNav
         activeView={activeView}
-        onChangeView={setActiveView}
+        onChangeView={handleChangeView}
         saveState={saveState}
         storagePersistence={storagePersistence}
         onSaveNow={saveNow}
       />
 
-      <main
-        className={`workspace-main ${showingWorkspacePanel ? 'has-workspace-panel' : ''}`}
-      >
-        {showingWorkspacePanel && (
-          <WorkspacePlaceholder
-            viewId={activeView}
-            onBackToBrain={() => setActiveView('brain')}
-          />
-        )}
-
-        <div className="brain-stage">
-          <BrainCanvas
+      {showingTopicWorkspace ? (
+        <main className="workspace-main is-fullscreen-topic">
+          <TopicWorkspaceView
+            topicId={openTopicId}
             nodes={nodes}
             connections={connections}
-            selectedNodeId={selectedNodeId}
-            onSelectNode={(id) => handleSelectNode(id, false)}
-            onMoveNode={moveNode}
-            focusRequest={focusRequest}
-            compactMode={showingWorkspacePanel}
-          />
-        </div>
-
-        {selectedNode && (
-          <NodeSidePanel
-            node={selectedNode}
-            nodes={nodes}
-            connections={connections}
-            onClose={() => setSelectedNodeId(null)}
-            onSelectNode={(id) => handleSelectNode(id, true)}
+            onBackToBrain={handleBackToBrain}
+            onOpenTopic={handleOpenTopic}
             onUpdateNode={updateNode}
           />
-        )}
-      </main>
+        </main>
+      ) : (
+        <main
+          className={`workspace-main ${showingWorkspacePanel ? 'has-workspace-panel' : ''}`}
+        >
+          {showingWorkspacePanel && (
+            <WorkspacePlaceholder
+              viewId={activeView}
+              onBackToBrain={() => setActiveView('brain')}
+            />
+          )}
+
+          <div className="brain-stage">
+            <BrainCanvas
+              nodes={nodes}
+              connections={connections}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={(id) => handleSelectNode(id, false)}
+              onOpenTopic={handleOpenTopic}
+              onMoveNode={moveNode}
+              focusRequest={focusRequest}
+              compactMode={showingWorkspacePanel}
+            />
+          </div>
+
+          {selectedNode && (
+            <NodeSidePanel
+              node={selectedNode}
+              nodes={nodes}
+              connections={connections}
+              onClose={() => setSelectedNodeId(null)}
+              onSelectNode={(id) => handleSelectNode(id, true)}
+              onUpdateNode={updateNode}
+              onOpenTopic={handleOpenTopic}
+            />
+          )}
+        </main>
+      )}
     </div>
   );
 }

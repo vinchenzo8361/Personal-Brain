@@ -32,6 +32,7 @@ export default function BrainCanvas({
   connections,
   selectedNodeId,
   onSelectNode,
+  onOpenTopic,
   onMoveNode,
   focusRequest,
   compactMode = false,
@@ -402,6 +403,20 @@ export default function BrainCanvas({
 
   const zoomTier = getZoomTier(zoomReadout);
 
+  const handleDoubleClick = (event) => {
+    if (!onOpenTopic) return;
+    const world = getPointerWorld(event);
+    const hitNode = findNodeAtWorld(
+      world.x,
+      world.y,
+      latestRef.current.nodes,
+      cameraRef.current.zoom
+    );
+    if (hitNode && (hitNode.type === 'topic' || hitNode.type === 'subtopic')) {
+      onOpenTopic(hitNode.id);
+    }
+  };
+
   return (
     <div className="brain-canvas-wrap" ref={containerRef}>
       <canvas
@@ -412,6 +427,7 @@ export default function BrainCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerLeave}
+        onDoubleClick={handleDoubleClick}
         aria-label="Interactive Personal Knowledge Brain network visualization"
       />
 
@@ -541,7 +557,7 @@ export default function BrainCanvas({
       {/* Subtle interaction hint */}
       {!compactMode && (
         <div className="canvas-hint" aria-hidden="true">
-          Drag to pan · Scroll to zoom · Drag nodes to adjust · Click node to inspect
+          Drag to pan · Scroll to zoom · Click to inspect · Double-click topic to open full view
         </div>
       )}
     </div>

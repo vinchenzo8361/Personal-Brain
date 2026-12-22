@@ -14,8 +14,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-trees',
     title: 'Trees',
-    angleDeg: -158,
-    radius: 315,
+    angleDeg: -146,
+    radius: 390,
+    x: -320,
+    y: -255,
+    trunkAngleDeg: -144,
     content:
       'Long-lived woody plants forming the structural backbone of forests, stabilizing soils, moderating microclimates, and storing carbon for decades to centuries.',
     subtopics: [
@@ -93,8 +96,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-environment',
     title: 'Environment',
-    angleDeg: -124,
-    radius: 340,
+    angleDeg: -108,
+    radius: 470,
+    x: -145,
+    y: -445,
+    trunkAngleDeg: -102,
     content:
       'Biological and physical surroundings supporting life, including climate regulation, pollution control, biodiversity, and conservation policy.',
     subtopics: [
@@ -145,8 +151,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-science',
     title: 'Science',
-    angleDeg: -88,
-    radius: 325,
+    angleDeg: -72,
+    radius: 380,
+    x: 130,
+    y: -360,
+    trunkAngleDeg: -68,
     content:
       'Systematic inquiry into the natural world through observation, experiments, testable models, and peer-reviewed evidence.',
     subtopics: [
@@ -208,8 +217,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-technology',
     title: 'Technology',
-    angleDeg: -52,
-    radius: 335,
+    angleDeg: -48,
+    radius: 615,
+    x: 425,
+    y: -455,
+    trunkAngleDeg: -38,
     content:
       'Applied computing, sensing, software architecture, and automation tools that transform how societies learn, build, and coordinate.',
     subtopics: [
@@ -254,7 +266,10 @@ export const SAMPLE_TOPICS = [
     id: 'node-energy',
     title: 'Energy',
     angleDeg: -16,
-    radius: 345,
+    radius: 645,
+    x: 625,
+    y: -155,
+    trunkAngleDeg: -14,
     content:
       'Production, conversion, storage, and distribution of electricity and fuel powering homes, industry, and mobility.',
     subtopics: [
@@ -305,8 +320,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-transportation',
     title: 'Transportation',
-    angleDeg: 18,
-    radius: 335,
+    angleDeg: 10,
+    radius: 390,
+    x: 385,
+    y: 68,
+    trunkAngleDeg: 10,
     content:
       'Systems moving people and freight across cities, regions, and continents via rail, road, air, water, and active modes.',
     subtopics: [
@@ -362,8 +380,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-infrastructure',
     title: 'Infrastructure',
-    angleDeg: 52,
-    radius: 345,
+    angleDeg: 14,
+    radius: 795,
+    x: 780,
+    y: 190,
+    trunkAngleDeg: 16,
     content:
       'Long-lived physical networks—cities, bridges, pipes, power lines, and broadband—that sustain daily life and resilience.',
     subtopics: [
@@ -413,8 +434,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-usa',
     title: 'USA',
-    angleDeg: 85,
-    radius: 325,
+    angleDeg: 55,
+    radius: 470,
+    x: 270,
+    y: 385,
+    trunkAngleDeg: 62,
     content:
       'Spanning coasts, plains, deserts, mountain ranges, and temperate forests across fifty states and diverse climate regions.',
     subtopics: [
@@ -463,8 +487,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-canada',
     title: 'Canada',
-    angleDeg: 118,
-    radius: 325,
+    angleDeg: 112,
+    radius: 410,
+    x: -165,
+    y: 375,
+    trunkAngleDeg: 116,
     content:
       'Second-largest country by land area, defined by vast boreal forests, Arctic coastlines, abundant freshwater, and northern geography.',
     subtopics: [
@@ -513,8 +540,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-geography',
     title: 'Geography',
-    angleDeg: 150,
-    radius: 335,
+    angleDeg: 152,
+    radius: 615,
+    x: -555,
+    y: 295,
+    trunkAngleDeg: 152,
     content:
       'Spatial understanding of landscapes, borders, trade corridors, elevation, climate zones, and how people interact with place.',
     subtopics: [
@@ -568,8 +598,11 @@ export const SAMPLE_TOPICS = [
   {
     id: 'node-earth',
     title: 'Earth',
-    angleDeg: 184,
-    radius: 315,
+    angleDeg: 176,
+    radius: 445,
+    x: -445,
+    y: 25,
+    trunkAngleDeg: 176,
     content:
       'Interlocking planetary systems—atmosphere, hydrosphere, lithosphere, and biosphere—regulating habitability and natural cycles.',
     subtopics: [

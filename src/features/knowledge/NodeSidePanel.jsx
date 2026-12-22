@@ -4,6 +4,7 @@ import {
   ExternalLink,
   FileText,
   Lock,
+  Maximize2,
   Pencil,
   Check,
   X,
@@ -24,6 +25,7 @@ export default function NodeSidePanel({
   onClose,
   onSelectNode,
   onUpdateNode,
+  onOpenTopic,
 }) {
   const [isEditing, setIsEditing] = useState(false);
 
@@ -157,6 +159,19 @@ export default function NodeSidePanel({
             <p className="panel-content">
               {node.content || 'No description added yet.'}
             </p>
+
+            {onOpenTopic && (node.type === 'topic' || node.type === 'subtopic') && (
+              <button
+                type="button"
+                className="open-topic-btn"
+                onClick={() => onOpenTopic(node.id)}
+              >
+                <Maximize2 size={14} aria-hidden="true" />
+                <span>
+                  Open Full {node.type === 'topic' ? 'Topic' : 'Branch'} View
+                </span>
+              </button>
+            )}
           </>
         )}
 

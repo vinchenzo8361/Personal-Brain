@@ -42,8 +42,14 @@ export function getEdgeControlPoint(sourceNode, targetNode, connection) {
   const isParentEdge = connection.relationshipType === 'part_of' &&
     (sourceNode.parentTopicId === targetNode.id || targetNode.parentTopicId === sourceNode.id);
 
-  // Structural branches bend gently; cross-topic edges arc slightly wider to stay readable
-  const curvature = isParentEdge ? Math.min(28, dist * 0.14) : Math.min(54, dist * 0.22);
+  // Primary dendritic trunks sweep organically; cross-topic edges arc wider to stay distinct
+  const isPrimaryTrunk =
+    isParentEdge && (sourceNode.type === 'central' || targetNode.type === 'central');
+  const curvature = isPrimaryTrunk
+    ? Math.min(52, dist * 0.14)
+    : isParentEdge
+      ? Math.min(34, dist * 0.16)
+      : Math.min(58, dist * 0.21);
 
   const nx = -dy / dist;
   const ny = dx / dist;
