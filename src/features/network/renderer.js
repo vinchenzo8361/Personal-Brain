@@ -3,20 +3,18 @@ import { getRelationshipMeta } from '../../data/relationshipTypes.js';
 import { getEdgeControlPoint, getQuadraticPoint } from './hitTest.js';
 
 /**
- * HTML5 Canvas 2D renderer — "The Machine" (Person of Interest) inspired
- * interconnected information network.
+ * HTML5 Canvas 2D renderer — "The Machine" (Person of Interest) neural
+ * activation network visualization.
  *
- * Visual rules:
- * - Very dark obsidian backdrop with whisper-faint tactical micro-crosshairs.
- * - Crisp, razor-sharp thin glowing pathways built strictly from real nodes
- *   and connections (no fake decorative lines).
- * - Central `Personal Brain` node features precision segmented targeting optics.
- * - Hierarchy (`Central -> Topic -> Subtopic -> Node`) reads clearly through
- *   semantic node sizes and subtle crisp structural lines.
- * - Cross-topic connections stay visible even at distant zoom so clusters read
- *   as one interconnected system rather than isolated trees.
- * - Connection thickness/brightness NEVER encode strength or recency.
- * - Node colors distinguish semantic type, NEVER recency.
+ * Highlights:
+ * - Deep near-black background with whisper-faint coordinate crosshairs.
+ * - Two-pass fine luminous pathways (soft ambient sheath + crisp hairline core)
+ *   drawn strictly from real node connections — zero decorative fake edges.
+ * - Continuous cross-topic pathways weaving the whole system into one living web.
+ * - Real-time cascading neural activation signals with tapered comet trails
+ *   and gentle arrival ripples propagating across connected nodes.
+ * - Uniform neutrality: brightness and thickness NEVER encode strength or recency.
+ * - Cohesive dark optical-glass node styling distinguishing semantic roles cleanly.
  */
 
 const FONT_FAMILY =
@@ -28,21 +26,20 @@ function drawBackground(ctx, width, height, camera) {
   const grad = ctx.createRadialGradient(
     width * 0.5,
     height * 0.5,
-    Math.min(width, height) * 0.04,
+    Math.min(width, height) * 0.03,
     width * 0.5,
     height * 0.5,
-    Math.max(width, height) * 0.8
+    Math.max(width, height) * 0.85
   );
-  grad.addColorStop(0, '#07101c');
-  grad.addColorStop(0.55, '#040810');
-  grad.addColorStop(1, '#020408');
+  grad.addColorStop(0, '#07111e');
+  grad.addColorStop(0.52, '#03070f');
+  grad.addColorStop(1, '#010306');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Whisper-faint tactical coordinate crosshairs (no circular rings)
-  const spacing = 180;
-  const screenSpacing = spacing * camera.zoom;
-  if (screenSpacing < 28) return;
+  // Subtle tactical micro-crosshairs in world space
+  const spacing = 190;
+  if (spacing * camera.zoom < 30) return;
 
   const halfW = width / (2 * camera.zoom) + spacing;
   const halfH = height / (2 * camera.zoom) + spacing;
@@ -56,11 +53,10 @@ function drawBackground(ctx, width, height, camera) {
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  const arm = Math.max(3.5, 4.5 / Math.max(camera.zoom, 0.35));
-  ctx.strokeStyle = 'rgba(125, 175, 220, 0.065)';
+  const arm = Math.max(3, 4 / Math.max(camera.zoom, 0.35));
+  ctx.strokeStyle = 'rgba(110, 165, 220, 0.055)';
   ctx.lineWidth = 1 / Math.max(camera.zoom, 0.35);
   ctx.beginPath();
-
   for (let gx = startX; gx <= endX; gx += spacing) {
     for (let gy = startY; gy <= endY; gy += spacing) {
       ctx.moveTo(gx - arm, gy);
@@ -74,21 +70,20 @@ function drawBackground(ctx, width, height, camera) {
 }
 
 /**
- * Subtle ambient light fields behind major subject clusters so the macro
- * topography stays legible when zoomed far out.
+ * Soft overlapping regional glow fields so clusters blend into one cohesive
+ * information-processing system rather than separate isolated circles.
  */
-function drawClusterFields(ctx, nodes, camera) {
-  const boost = camera.zoom < 0.65 ? 0.9 : 0.38;
-
+function drawSystemFields(ctx, nodes, camera) {
+  const boost = camera.zoom < 0.65 ? 1 : 0.42;
   for (const node of nodes) {
     if (node.type !== 'topic') continue;
     const x = node.position?.x ?? 0;
     const y = node.position?.y ?? 0;
-    const radius = 195;
+    const radius = 260;
 
-    const grad = ctx.createRadialGradient(x, y, 4, x, y, radius);
-    grad.addColorStop(0, `rgba(56, 189, 248, ${0.052 * boost})`);
-    grad.addColorStop(0.55, `rgba(14, 116, 144, ${0.018 * boost})`);
+    const grad = ctx.createRadialGradient(x, y, 8, x, y, radius);
+    grad.addColorStop(0, `rgba(56, 189, 248, ${0.055 * boost})`);
+    grad.addColorStop(0.5, `rgba(45, 212, 191, ${0.02 * boost})`);
     grad.addColorStop(1, 'rgba(14, 116, 144, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -97,30 +92,23 @@ function drawClusterFields(ctx, nodes, camera) {
   }
 }
 
-/**
- * Sharp Machine-style corner targeting brackets (`[ ]` reticle) for active nodes.
- */
 function drawTargetingBrackets(ctx, x, y, radius, color) {
-  const pad = radius + 8;
+  const pad = radius + 9;
   const corner = Math.max(5.5, radius * 0.42);
 
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  // Top-left
   ctx.moveTo(x - pad, y - pad + corner);
   ctx.lineTo(x - pad, y - pad);
   ctx.lineTo(x - pad + corner, y - pad);
-  // Top-right
   ctx.moveTo(x + pad - corner, y - pad);
   ctx.lineTo(x + pad, y - pad);
   ctx.lineTo(x + pad, y - pad + corner);
-  // Bottom-right
   ctx.moveTo(x + pad, y + pad - corner);
   ctx.lineTo(x + pad, y + pad);
   ctx.lineTo(x + pad - corner, y + pad);
-  // Bottom-left
   ctx.moveTo(x - pad + corner, y + pad);
   ctx.lineTo(x - pad, y + pad);
   ctx.lineTo(x - pad, y + pad - corner);
@@ -129,43 +117,219 @@ function drawTargetingBrackets(ctx, x, y, radius, color) {
 }
 
 /**
- * Central Personal Brain node styled as a precision optical information core.
+ * Draws luminous two-pass neural pathways from real connections.
  */
+function drawConnections(ctx, connections, nodeById, camera, state) {
+  const { selectedNodeId, hoveredNodeId, hoveredConnectionId, showCrossLinks } = state;
+  const focusNodeId = selectedNodeId || hoveredNodeId;
+  const zoomScale = Math.max(camera.zoom * 0.85, 0.42);
+
+  // Batch normal glow & core paths for crisp performance
+  for (let i = 0; i < connections.length; i += 1) {
+    const conn = connections[i];
+    const src = nodeById.get(conn.sourceId);
+    const dst = nodeById.get(conn.targetId);
+    if (!src || !dst) continue;
+
+    const { cx, cy, isParentEdge } = getEdgeControlPoint(src, dst, conn);
+    if (!isParentEdge && !showCrossLinks) continue;
+
+    const touchesFocus =
+      focusNodeId && (conn.sourceId === focusNodeId || conn.targetId === focusNodeId);
+    const isHoveredEdge = hoveredConnectionId === conn.id;
+
+    const sx = src.position?.x ?? 0;
+    const sy = src.position?.y ?? 0;
+    const tx = dst.position?.x ?? 0;
+    const ty = dst.position?.y ?? 0;
+
+    const isPrimaryLink =
+      isParentEdge && (src.type === 'central' || dst.type === 'central');
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(cx, cy, tx, ty);
+
+    // Subtle two-pass luminescence (never encodes connection strength or recency)
+    if (isHoveredEdge || touchesFocus) {
+      ctx.strokeStyle = isParentEdge
+        ? 'rgba(56, 189, 248, 0.34)'
+        : 'rgba(45, 212, 191, 0.34)';
+      ctx.lineWidth = 4.6 / zoomScale;
+      ctx.stroke();
+
+      ctx.strokeStyle = isParentEdge
+        ? 'rgba(224, 242, 254, 0.94)'
+        : 'rgba(153, 246, 228, 0.94)';
+      ctx.lineWidth = 1.55 / zoomScale;
+      ctx.stroke();
+    } else if (focusNodeId) {
+      ctx.strokeStyle = 'rgba(90, 140, 190, 0.06)';
+      ctx.lineWidth = 0.7 / zoomScale;
+      ctx.stroke();
+    } else {
+      // Soft under-glow makes the entire web feel projected & luminous
+      ctx.strokeStyle = isPrimaryLink
+        ? 'rgba(56, 189, 248, 0.14)'
+        : isParentEdge
+          ? 'rgba(56, 189, 248, 0.075)'
+          : 'rgba(45, 212, 191, 0.06)';
+      ctx.lineWidth = (isPrimaryLink ? 4.4 : 2.8) / zoomScale;
+      ctx.stroke();
+
+      // Crisp fine luminous filament core
+      ctx.strokeStyle = isPrimaryLink
+        ? 'rgba(165, 222, 255, 0.56)'
+        : isParentEdge
+          ? 'rgba(115, 190, 238, 0.36)'
+          : 'rgba(94, 220, 215, 0.25)';
+      ctx.lineWidth = (isPrimaryLink ? 1.4 : isParentEdge ? 0.95 : 0.8) / zoomScale;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws travelling neural activation streaks with tapered luminous comet tails
+ * along real connection curves.
+ */
+function drawActivationSignals(ctx, signals, nodeById, camera, dimmed) {
+  if (!signals || signals.length === 0) return;
+
+  const zoomScale = Math.max(camera.zoom * 0.85, 0.42);
+  const trailLen = 0.2;
+  const steps = 6;
+
+  ctx.save();
+  ctx.globalAlpha = dimmed ? 0.28 : 1;
+  ctx.lineCap = 'round';
+
+  for (let i = 0; i < signals.length; i += 1) {
+    const sig = signals[i];
+    const src = nodeById.get(sig.conn.sourceId);
+    const dst = nodeById.get(sig.conn.targetId);
+    if (!src || !dst) continue;
+
+    const { cx, cy } = getEdgeControlPoint(src, dst, sig.conn);
+    const sx = src.position?.x ?? 0;
+    const sy = src.position?.y ?? 0;
+    const tx = dst.position?.x ?? 0;
+    const ty = dst.position?.y ?? 0;
+
+    const headT = sig.forward ? sig.progress : 1 - sig.progress;
+    const rgb = sig.tone === 'teal' ? '94, 234, 212' : '125, 211, 252';
+
+    // Tapered glowing comet segments behind the signal head
+    for (let s = 0; s < steps; s += 1) {
+      const f0 = s / steps;
+      const f1 = (s + 1) / steps;
+      const t0 = sig.forward
+        ? Math.max(0, headT - trailLen * (1 - f0))
+        : Math.min(1, headT + trailLen * (1 - f0));
+      const t1 = sig.forward
+        ? Math.max(0, headT - trailLen * (1 - f1))
+        : Math.min(1, headT + trailLen * (1 - f1));
+
+      if (Math.abs(t1 - t0) < 0.002) continue;
+      const p0 = getQuadraticPoint(sx, sy, cx, cy, tx, ty, t0);
+      const p1 = getQuadraticPoint(sx, sy, cx, cy, tx, ty, t1);
+
+      const alpha = f1 * f1 * 0.82;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+      ctx.lineWidth = (1.1 + f1 * 1.9) / zoomScale;
+      ctx.stroke();
+    }
+
+    // Crisp luminous signal head
+    const head = getQuadraticPoint(sx, sy, cx, cy, tx, ty, headT);
+    const headR = 3.2 / zoomScale;
+    const glow = ctx.createRadialGradient(head.x, head.y, 0.2, head.x, head.y, headR * 3.1);
+    glow.addColorStop(0, 'rgba(248, 252, 255, 0.95)');
+    glow.addColorStop(0.35, `rgba(${rgb}, 0.65)`);
+    glow.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, headR * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws gentle expanding activation rings on nodes momentarily receiving a signal.
+ */
+function drawActivationRipples(ctx, ripples, nodeById, time, camera) {
+  if (!ripples || ripples.length === 0) return;
+
+  const zoomScale = Math.max(camera.zoom * 0.85, 0.45);
+  ctx.save();
+  for (let i = 0; i < ripples.length; i += 1) {
+    const rip = ripples[i];
+    const age = (time - rip.startedAt) / rip.duration;
+    if (age < 0 || age >= 1) continue;
+
+    const node = nodeById.get(rip.nodeId);
+    if (!node) continue;
+
+    const meta = getNodeTypeMeta(node.type);
+    const x = node.position?.x ?? 0;
+    const y = node.position?.y ?? 0;
+    const radius = meta.radius + age * (meta.radius * 1.85 + 14);
+    const alpha = (1 - age) * (1 - age) * 0.6;
+
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle =
+      node.type === 'central'
+        ? `rgba(224, 242, 254, ${alpha})`
+        : `rgba(125, 211, 252, ${alpha})`;
+    ctx.lineWidth = 1.25 / zoomScale;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawCentralCore(ctx, time, animate, isSelected, isHovered) {
   const meta = getNodeTypeMeta('central');
   const r = meta.radius;
-  const pulse = animate ? Math.sin(time * 1.1) : 0;
+  const pulse = animate ? Math.sin(time * 1.2) : 0;
 
-  // Crisp cool optical aura
-  const auraR = r * (2.6 + pulse * 0.08);
-  const aura = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, auraR);
-  aura.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-  aura.addColorStop(0.45, 'rgba(14, 165, 233, 0.06)');
+  const auraR = r * (3.1 + pulse * 0.14);
+  const aura = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, auraR);
+  aura.addColorStop(0, 'rgba(125, 211, 252, 0.28)');
+  aura.addColorStop(0.4, 'rgba(56, 189, 248, 0.09)');
   aura.addColorStop(1, 'rgba(14, 165, 233, 0)');
   ctx.fillStyle = aura;
   ctx.beginPath();
   ctx.arc(0, 0, auraR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Outer counter-rotating segmented precision arcs
+  // Outer counter-rotating segmented arcs
   ctx.save();
-  if (animate) ctx.rotate(time * 0.12);
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
-  ctx.lineWidth = 1.15;
-  const outerR = r + 15;
+  if (animate) ctx.rotate(time * 0.14);
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+  ctx.lineWidth = 1.2;
+  const outerR = r + 16;
   for (let i = 0; i < 4; i += 1) {
-    const start = i * (Math.PI / 2) + 0.24;
+    const start = i * (Math.PI / 2) + 0.22;
     ctx.beginPath();
-    ctx.arc(0, 0, outerR, start, start + Math.PI / 2 - 0.48);
+    ctx.arc(0, 0, outerR, start, start + Math.PI / 2 - 0.44);
     ctx.stroke();
   }
   ctx.restore();
 
-  // Inner counter-rotating tick ring
+  // Inner counter-rotating tick reticle
   ctx.save();
-  if (animate) ctx.rotate(-time * 0.07);
-  const tickR = r + 6;
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+  if (animate) ctx.rotate(-time * 0.09);
+  const tickR = r + 6.5;
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.4)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let i = 0; i < 24; i += 1) {
@@ -177,48 +341,48 @@ function drawCentralCore(ctx, time, animate, isSelected, isHovered) {
   ctx.stroke();
   ctx.restore();
 
-  // Crisp optical core shell
+  // Dark optical glass shell
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fillStyle = '#071322';
+  ctx.fillStyle = '#061120';
   ctx.fill();
-  ctx.strokeStyle = isSelected || isHovered ? '#f0f9ff' : '#38bdf8';
+  ctx.strokeStyle = isSelected || isHovered ? '#ffffff' : '#7dd3fc';
   ctx.lineWidth = isSelected ? 2 : 1.5;
   ctx.stroke();
 
-  // Fine inner crosshair + glowing core dot
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
+  // Crosshair & core nucleus
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
   ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.moveTo(-r + 6, 0);
-  ctx.lineTo(-9, 0);
-  ctx.moveTo(9, 0);
+  ctx.lineTo(-10, 0);
+  ctx.moveTo(10, 0);
   ctx.lineTo(r - 6, 0);
   ctx.moveTo(0, -r + 6);
-  ctx.lineTo(0, -9);
-  ctx.moveTo(0, 9);
+  ctx.lineTo(0, -10);
+  ctx.moveTo(0, 10);
   ctx.lineTo(0, r - 6);
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+  ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
   ctx.lineWidth = 1.1;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
-  ctx.fillStyle = '#f0f9ff';
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#f8fafc';
   ctx.fill();
 
   if (isSelected || isHovered) {
-    drawTargetingBrackets(ctx, 0, 0, r + 15, '#e0f2fe');
+    drawTargetingBrackets(ctx, 0, 0, r + 15, '#f0f9ff');
   }
 }
 
-function drawRegularNode(ctx, node, meta, dimmed, isSelected, isHovered, isNeighbor) {
+function drawRegularNode(ctx, node, meta, dimmed, isSelected, isHovered, isNeighbor, activationBoost) {
   const x = node.position?.x ?? 0;
   const y = node.position?.y ?? 0;
   const r = meta.radius;
@@ -226,10 +390,14 @@ function drawRegularNode(ctx, node, meta, dimmed, isSelected, isHovered, isNeigh
   ctx.save();
   ctx.globalAlpha = dimmed ? 0.16 : 1;
 
-  // Compact crisp pinpoint halo (never blurry mud)
-  const haloR = r * (isSelected ? 2.4 : isHovered ? 2.1 : 1.65);
-  const halo = ctx.createRadialGradient(x, y, r * 0.2, x, y, haloR);
-  halo.addColorStop(0, meta.glowColor);
+  // Cohesive luminous glow (brief subtle flare when an activation signal arrives)
+  const haloScale = isSelected ? 2.6 : isHovered ? 2.3 : 1.75 + activationBoost * 0.9;
+  const haloR = r * haloScale;
+  const halo = ctx.createRadialGradient(x, y, r * 0.15, x, y, haloR);
+  halo.addColorStop(
+    0,
+    activationBoost > 0.05 ? 'rgba(224, 242, 254, 0.42)' : meta.glowColor
+  );
   halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
@@ -239,36 +407,36 @@ function drawRegularNode(ctx, node, meta, dimmed, isSelected, isHovered, isNeigh
   if (node.type === 'topic') {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#081424';
+    ctx.fillStyle = '#071323';
     ctx.fill();
     ctx.strokeStyle = isSelected ? '#f8fafc' : meta.color;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.55;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(x, y, r + 5, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.26)';
+    ctx.arc(x, y, r + 5.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
     ctx.lineWidth = 0.9;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.beginPath();
-    ctx.arc(x, y, 4.2, 0, Math.PI * 2);
-    ctx.fillStyle = meta.coreColor;
+    ctx.arc(x, y, 4.4, 0, Math.PI * 2);
+    ctx.fillStyle = activationBoost > 0.2 ? '#ffffff' : meta.coreColor;
     ctx.fill();
   } else if (node.type === 'subtopic') {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#07111e';
+    ctx.fillStyle = '#06101d';
     ctx.fill();
     ctx.strokeStyle = isSelected ? '#f8fafc' : isHovered || isNeighbor ? meta.coreColor : meta.color;
     ctx.lineWidth = 1.3;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(x, y, 3, 0, Math.PI * 2);
-    ctx.fillStyle = meta.coreColor;
+    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = activationBoost > 0.2 ? '#ffffff' : meta.coreColor;
     ctx.fill();
   } else if (meta.shape === 'diamond') {
     ctx.beginPath();
@@ -277,7 +445,7 @@ function drawRegularNode(ctx, node, meta, dimmed, isSelected, isHovered, isNeigh
     ctx.lineTo(x, y + r + 1.5);
     ctx.lineTo(x - r - 1.5, y);
     ctx.closePath();
-    ctx.fillStyle = '#0c111a';
+    ctx.fillStyle = '#0a1019';
     ctx.fill();
     ctx.strokeStyle = meta.color;
     ctx.lineWidth = isSelected || isHovered ? 1.8 : 1.25;
@@ -290,146 +458,49 @@ function drawRegularNode(ctx, node, meta, dimmed, isSelected, isHovered, isNeigh
     ctx.fillText('?', x, y + 0.5);
   } else if (meta.shape === 'square') {
     const s = r * 1.7;
-    ctx.fillStyle = '#060c16';
+    ctx.fillStyle = '#060d18';
     ctx.fillRect(x - s / 2, y - s / 2, s, s);
     ctx.strokeStyle = meta.color;
     ctx.lineWidth = isSelected || isHovered ? 1.7 : 1.2;
     ctx.strokeRect(x - s / 2, y - s / 2, s, s);
 
     ctx.beginPath();
-    ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+    ctx.arc(x, y, 1.9, 0, Math.PI * 2);
     ctx.fillStyle = meta.color;
     ctx.fill();
   } else if (meta.shape === 'ring') {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#0b1018';
+    ctx.fillStyle = '#0a1019';
     ctx.fill();
     ctx.strokeStyle = meta.color;
     ctx.lineWidth = isSelected || isHovered ? 2 : 1.45;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(x, y, 2, 0, Math.PI * 2);
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
     ctx.fillStyle = meta.coreColor;
     ctx.fill();
   } else {
     ctx.beginPath();
     ctx.arc(x, y, r * 0.85, 0, Math.PI * 2);
-    ctx.fillStyle = isSelected ? '#f8fafc' : meta.color;
+    ctx.fillStyle = '#07111f';
     ctx.fill();
+    ctx.strokeStyle = isSelected ? '#f8fafc' : meta.color;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.36, 0, Math.PI * 2);
-    ctx.fillStyle = meta.coreColor;
+    ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = activationBoost > 0.2 ? '#ffffff' : meta.coreColor;
     ctx.fill();
-
-    if (isHovered || isNeighbor) {
-      ctx.beginPath();
-      ctx.arc(x, y, r + 3, 0, Math.PI * 2);
-      ctx.strokeStyle = meta.coreColor;
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-    }
   }
 
   if (isSelected || isHovered) {
-    drawTargetingBrackets(ctx, x, y, r, isSelected ? '#e0f2fe' : meta.color);
+    drawTargetingBrackets(ctx, x, y, r, isSelected ? '#f0f9ff' : meta.color);
   }
 
   ctx.restore();
-}
-
-function drawConnections(ctx, connections, nodeById, camera, time, animate, state) {
-  const { selectedNodeId, hoveredNodeId, hoveredConnectionId, showCrossLinks } = state;
-  const focusNodeId = selectedNodeId || hoveredNodeId;
-  const zoomScale = Math.max(camera.zoom * 0.85, 0.45);
-
-  for (let i = 0; i < connections.length; i += 1) {
-    const conn = connections[i];
-    const src = nodeById.get(conn.sourceId);
-    const dst = nodeById.get(conn.targetId);
-    if (!src || !dst) continue;
-
-    const { cx, cy, isParentEdge } = getEdgeControlPoint(src, dst, conn);
-    if (!isParentEdge && !showCrossLinks) continue;
-
-    const srcMeta = getNodeTypeMeta(src.type);
-    const dstMeta = getNodeTypeMeta(dst.type);
-    const touchesFocus =
-      focusNodeId && (conn.sourceId === focusNodeId || conn.targetId === focusNodeId);
-    const isHoveredEdge = hoveredConnectionId === conn.id;
-
-    // Keep cross-topic links subtly visible even at distant zoom so the entire
-    // network reads as one interconnected information system.
-    if (!touchesFocus && !isHoveredEdge && isParentEdge) {
-      if (
-        (camera.zoom < srcMeta.minZoomForNode && src.type !== 'topic' && src.type !== 'central') ||
-        (camera.zoom < dstMeta.minZoomForNode && dst.type !== 'topic' && dst.type !== 'central')
-      ) {
-        continue;
-      }
-    }
-
-    const sx = src.position?.x ?? 0;
-    const sy = src.position?.y ?? 0;
-    const tx = dst.position?.x ?? 0;
-    const ty = dst.position?.y ?? 0;
-
-    // Fine razor-sharp network lines. Brightness/thickness NEVER encode strength or recency.
-    const isPrimaryLink =
-      isParentEdge && (src.type === 'central' || dst.type === 'central');
-
-    let strokeStyle;
-    let baseWidth = isPrimaryLink ? 1.45 : isParentEdge ? 0.95 : 0.78;
-    let dashed = false;
-
-    if (isHoveredEdge || touchesFocus) {
-      strokeStyle = isParentEdge
-        ? 'rgba(186, 230, 253, 0.9)'
-        : 'rgba(94, 234, 212, 0.9)';
-      baseWidth = 1.45;
-      dashed = !isParentEdge;
-    } else if (focusNodeId) {
-      strokeStyle = 'rgba(100, 140, 180, 0.055)';
-      dashed = !isParentEdge;
-    } else {
-      strokeStyle = isPrimaryLink
-        ? 'rgba(125, 211, 252, 0.44)'
-        : isParentEdge
-          ? 'rgba(96, 165, 215, 0.27)'
-          : 'rgba(94, 200, 210, 0.16)';
-      dashed = !isParentEdge;
-    }
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(cx, cy, tx, ty);
-    ctx.strokeStyle = strokeStyle;
-    ctx.lineWidth = baseWidth / zoomScale;
-    if (dashed) {
-      const dashLen = 4 / Math.max(camera.zoom, 0.4);
-      ctx.setLineDash([dashLen, dashLen * 1.4]);
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Restrained live data-packet motes gliding along real structural & cross-topic paths
-    if (animate && !focusNodeId && (isPrimaryLink || i % 7 === 0)) {
-      const speed = isPrimaryLink ? 0.16 : 0.11;
-      const t = (time * speed + i * 0.19) % 1;
-      const pt = getQuadraticPoint(sx, sy, cx, cy, tx, ty, t);
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, (isPrimaryLink ? 2.1 : 1.5) / zoomScale, 0, Math.PI * 2);
-      ctx.fillStyle = isParentEdge
-        ? 'rgba(224, 242, 254, 0.78)'
-        : 'rgba(94, 234, 212, 0.65)';
-      ctx.fill();
-    }
-
-    ctx.restore();
-  }
 }
 
 function drawEdgeLabelPill(ctx, conn, nodeById, camera, width, height) {
@@ -459,15 +530,15 @@ function drawEdgeLabelPill(ctx, conn, nodeById, camera, width, height) {
   const pillW = metrics.width + 14;
   const pillH = 20;
 
-  ctx.fillStyle = 'rgba(4, 10, 19, 0.96)';
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+  ctx.fillStyle = 'rgba(3, 9, 18, 0.96)';
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(sx - pillW / 2, sy - pillH / 2, pillW, pillH, 3);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#e0f2fe';
+  ctx.fillStyle = '#f0f9ff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, sx, sy + 0.5);
@@ -533,9 +604,9 @@ function drawLabels(ctx, nodes, camera, width, height, state) {
 
     ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
     const textWidth = ctx.measureText(labelText).width;
-    const offsetY = (meta.radius + (isCentral ? 26 : isTopic ? 15 : 10)) * Math.max(camera.zoom, 0.72);
+    const offsetY = (meta.radius + (isCentral ? 27 : isTopic ? 16 : 10)) * Math.max(camera.zoom, 0.72);
     const lx = sx;
-    const ly = sy + Math.min(offsetY, meta.radius * camera.zoom + 28);
+    const ly = sy + Math.min(offsetY, meta.radius * camera.zoom + 29);
 
     const padX = isCentral ? 10 : 5;
     const box = {
@@ -552,21 +623,21 @@ function drawLabels(ctx, nodes, camera, width, height, state) {
 
     const dimmed = Boolean(focusNodeId && !isFocused && !isNeighbor);
     ctx.save();
-    ctx.globalAlpha = dimmed ? 0.18 : 1;
+    ctx.globalAlpha = dimmed ? 0.16 : 1;
 
-    ctx.fillStyle = isCentral ? 'rgba(4, 12, 24, 0.92)' : 'rgba(3, 8, 16, 0.78)';
+    ctx.fillStyle = isCentral ? 'rgba(3, 10, 22, 0.92)' : 'rgba(2, 7, 15, 0.78)';
     ctx.beginPath();
     ctx.roundRect(box.x, box.y, box.w, box.h, isCentral || isTopic ? 3 : 4);
     ctx.fill();
 
     if (isCentral || isFocused) {
-      ctx.strokeStyle = isCentral ? 'rgba(56, 189, 248, 0.5)' : 'rgba(186, 230, 253, 0.55)';
+      ctx.strokeStyle = isCentral ? 'rgba(125, 211, 252, 0.55)' : 'rgba(224, 242, 254, 0.6)';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
 
     ctx.fillStyle = isCentral
-      ? '#e0f2fe'
+      ? '#f0f9ff'
       : isFocused
         ? '#ffffff'
         : isTopic
@@ -579,7 +650,7 @@ function drawLabels(ctx, nodes, camera, width, height, state) {
   }
 }
 
-export function renderBrainFrame(ctx, width, height, data, camera, state, time) {
+export function renderBrainFrame(ctx, width, height, data, camera, state, time, activation = null) {
   const { nodes, connections, nodeById } = data;
   const { selectedNodeId, hoveredNodeId, hoveredConnectionId, animate, showCrossLinks } = state;
 
@@ -593,17 +664,44 @@ export function renderBrainFrame(ctx, width, height, data, camera, state, time) 
     }
   }
 
-  // 1. Deep dark background with whisper-faint coordinate crosshairs
+  // Build quick boost lookup for nodes currently rippling from an activation wave
+  const rippleBoosts = new Map();
+  const ripples = activation ? activation.ripples : [];
+  for (let i = 0; i < ripples.length; i += 1) {
+    const rip = ripples[i];
+    const age = (time - rip.startedAt) / rip.duration;
+    if (age >= 0 && age < 1) {
+      const boost = 1 - age;
+      const prev = rippleBoosts.get(rip.nodeId) || 0;
+      if (boost > prev) rippleBoosts.set(rip.nodeId, boost);
+    }
+  }
+
+  // 1. Deep dark background + subtle micro-crosshairs
   drawBackground(ctx, width, height, camera);
 
-  // 2. World-space information network
+  // 2. World-space luminous network
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  drawClusterFields(ctx, nodes, camera);
-  drawConnections(ctx, connections, nodeById, camera, time, animate, state);
+  drawSystemFields(ctx, nodes, camera);
+  drawConnections(ctx, connections, nodeById, camera, state);
+
+  if (animate && activation?.signals?.length) {
+    drawActivationSignals(
+      ctx,
+      activation.signals,
+      nodeById,
+      camera,
+      Boolean(focusNodeId)
+    );
+  }
+
+  if (animate && ripples.length) {
+    drawActivationRipples(ctx, ripples, nodeById, time, camera);
+  }
 
   const pad = 130 / Math.max(camera.zoom, 0.3);
   const halfW = width / (2 * camera.zoom) + pad;
@@ -613,9 +711,8 @@ export function renderBrainFrame(ctx, width, height, data, camera, state, time) 
     const meta = getNodeTypeMeta(node.type);
     const isFocused = node.id === selectedNodeId || node.id === hoveredNodeId;
     const isNeighbor = neighborIds.has(node.id);
+    const boost = rippleBoosts.get(node.id) || 0;
 
-    // Keep tiny data points faintly visible even at distant zoom so the network
-    // reads like a vast system of hundreds of interconnected points.
     const distantPointOnly =
       !isFocused &&
       !isNeighbor &&
@@ -644,11 +741,12 @@ export function renderBrainFrame(ctx, width, height, data, camera, state, time) 
         node.id === hoveredNodeId
       );
     } else if (distantPointOnly) {
+      const dotR = Math.max(2.6, 2.2 / Math.max(camera.zoom, 0.25)) * (1 + boost * 0.45);
       ctx.save();
-      ctx.globalAlpha = dimmed ? 0.12 : 0.62;
-      ctx.fillStyle = meta.color;
+      ctx.globalAlpha = dimmed ? 0.1 : Math.min(1, 0.68 + boost * 0.32);
+      ctx.fillStyle = boost > 0.25 ? '#f0f9ff' : meta.color;
       ctx.beginPath();
-      ctx.arc(nx, ny, Math.max(2.6, 2.2 / Math.max(camera.zoom, 0.25)), 0, Math.PI * 2);
+      ctx.arc(nx, ny, dotR, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else {
@@ -659,7 +757,8 @@ export function renderBrainFrame(ctx, width, height, data, camera, state, time) 
         dimmed,
         node.id === selectedNodeId,
         node.id === hoveredNodeId,
-        isNeighbor
+        isNeighbor,
+        boost
       );
     }
   }

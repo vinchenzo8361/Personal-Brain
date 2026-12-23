@@ -24,6 +24,7 @@ export default function App() {
     saveState,
     updateNode,
     moveNode,
+    resetNodePositions,
     saveNow,
   } = useBrainDatabase();
 
@@ -149,6 +150,7 @@ export default function App() {
               onSelectNode={(id) => handleSelectNode(id, false)}
               onOpenTopic={handleOpenTopic}
               onMoveNode={moveNode}
+              onResetPositions={resetNodePositions}
               focusRequest={focusRequest}
               compactMode={showingWorkspacePanel}
             />

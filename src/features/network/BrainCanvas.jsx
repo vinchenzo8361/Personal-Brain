@@ -4,14 +4,18 @@ import {
   Maximize2,
   Minus,
   Plus,
+  RotateCcw,
   Sparkles,
   GitBranch,
   Info,
 } from 'lucide-react';
+import ConfirmResetModal from '../../components/ConfirmResetModal.jsx';
 import { NODE_TYPES, NODE_TYPE_ORDER } from '../../data/nodeTypes.js';
+import { createActivationEngine } from './activationEngine.js';
 import {
   findConnectionAtWorld,
   findNodeAtWorld,
+  getEdgeControlPoint,
   screenToWorld,
 } from './hitTest.js';
 import { computeNodeBounds, getZoomTier } from './layoutEngine.js';
@@ -34,6 +38,7 @@ export default function BrainCanvas({
   onSelectNode,
   onOpenTopic,
   onMoveNode,
+  onResetPositions,
   focusRequest,
   compactMode = false,
 }) {
@@ -47,6 +52,7 @@ export default function BrainCanvas({
   const hoverNodeIdRef = useRef(null);
   const hoverConnIdRef = useRef(null);
   const hasFittedOnceRef = useRef(false);
+  const activationRef = useRef(null);
 
   const [zoomReadout, setZoomReadout] = useState(0.78);
   const [animate, setAnimate] = useState(() => {
@@ -57,6 +63,7 @@ export default function BrainCanvas({
   });
   const [showCrossLinks, setShowCrossLinks] = useState(true);
   const [showLegend, setShowLegend] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [cursorStyle, setCursorStyle] = useState('grab');
 
   const nodeById = useMemo(
@@ -180,13 +187,24 @@ export default function BrainCanvas({
     return () => observer.disconnect();
   }, []);
 
-  // Main render loop (smooth 60fps pulses & camera easing)
+  // Main render loop (smooth 60fps activation cascades & camera easing)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    if (!activationRef.current) {
+      activationRef.current = createActivationEngine();
+    }
+    const engine = activationRef.current;
     let rafId = null;
     let lastZoomUpdate = 0;
+
+    const isCrossEdge = (conn) => {
+      const src = latestRef.current.nodeById.get(conn.sourceId);
+      const dst = latestRef.current.nodeById.get(conn.targetId);
+      if (!src || !dst) return false;
+      return !getEdgeControlPoint(src, dst, conn).isParentEdge;
+    };
 
     const frame = (now) => {
       const time = now * 0.001;
@@ -216,6 +234,17 @@ export default function BrainCanvas({
         setZoomReadout((prev) => (Math.abs(prev - cam.zoom) > 0.01 ? cam.zoom : prev));
       }
 
+      let activationState = null;
+      if (latestRef.current.animate) {
+        engine.step(time, latestRef.current, latestRef.current.showCrossLinks, isCrossEdge);
+        activationState = {
+          signals: engine.getSignals(),
+          ripples: engine.getRipples(),
+        };
+      } else {
+        engine.reset();
+      }
+
       renderBrainFrame(
         ctx,
         width,
@@ -229,7 +258,8 @@ export default function BrainCanvas({
           animate: latestRef.current.animate,
           showCrossLinks: latestRef.current.showCrossLinks,
         },
-        time
+        time,
+        activationState
       );
 
       rafId = requestAnimationFrame(frame);
@@ -486,6 +516,17 @@ export default function BrainCanvas({
         >
           <Maximize2 size={15} />
         </button>
+        {onResetPositions && (
+          <button
+            type="button"
+            className="ctrl-btn"
+            onClick={() => setShowResetConfirm(true)}
+            title="Reset Node Positions"
+            aria-label="Reset Node Positions"
+          >
+            <RotateCcw size={15} />
+          </button>
+        )}
         {!compactMode && (
           <>
             <div className="ctrl-divider" aria-hidden="true" />
@@ -560,6 +601,19 @@ export default function BrainCanvas({
           Drag to pan · Scroll to zoom · Click to inspect · Double-click topic to open full view
         </div>
       )}
+
+      <ConfirmResetModal
+        open={showResetConfirm}
+        nodeCount={nodes.length}
+        onCancel={() => setShowResetConfirm(false)}
+        onConfirm={async () => {
+          setShowResetConfirm(false);
+          if (onResetPositions) {
+            await onResetPositions();
+            fitBrainToView(false);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { forceCollide, forceLink, forceSimulation, forceX, forceY } from 'd3-force';
 import { getNodeTypeMeta } from '../../data/nodeTypes.js';
+import { buildSampleBrain } from '../../data/sampleBrain.js';
 
 /**
  * Network layout helpers.
@@ -187,5 +188,68 @@ export function settleLocalNodes(allNodes, connections, movingIds, iterations = 
         y: Math.round(settled.y),
       },
     };
+  });
+}
+
+/**
+ * Restores every node to its default/original generated coordinates WITHOUT
+ * deleting or modifying titles, content, connections, sources, or custom nodes.
+ *
+ * - Sample nodes restore their exact default positions from `buildSampleBrain()`.
+ * - Central `Personal Brain` stays permanently pinned at (0, 0).
+ * - Any user-created custom nodes keep their data and are placed cleanly
+ *   outward around their parent branch.
+ */
+export function computeResetNodePositions(currentNodes) {
+  const sample = buildSampleBrain();
+  const defaultPosById = new Map(
+    sample.nodes.map((n) => [n.id, { x: n.position.x, y: n.position.y }])
+  );
+
+  // First pass: assign central & known sample nodes their exact default spots
+  const updated = currentNodes.map((node) => {
+    if (node.type === 'central') {
+      return {
+        ...node,
+        position: { x: 0, y: 0, locked: true },
+      };
+    }
+
+    const defaultPos = defaultPosById.get(node.id);
+    if (defaultPos) {
+      return {
+        ...node,
+        position: {
+          x: defaultPos.x,
+          y: defaultPos.y,
+          locked: false,
+        },
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    return node;
+  });
+
+  // Second pass: place any custom user nodes cleanly around their parent branch
+  const placedNodes = updated.filter(
+    (n) => n.type === 'central' || defaultPosById.has(n.id)
+  );
+  const byId = new Map(updated.map((n) => [n.id, n]));
+
+  return updated.map((node) => {
+    if (node.type === 'central' || defaultPosById.has(node.id)) {
+      return node;
+    }
+
+    const parent = node.parentTopicId ? byId.get(node.parentTopicId) : byId.get('node-central');
+    const slot = findRadialSlot(parent, placedNodes, node.type === 'topic' ? 320 : 120);
+    const nextNode = {
+      ...node,
+      position: { x: slot.x, y: slot.y, locked: false },
+      updatedAt: new Date().toISOString(),
+    };
+    placedNodes.push(nextNode);
+    return nextNode;
   });
 }

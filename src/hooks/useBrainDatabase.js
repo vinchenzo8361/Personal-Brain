@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createSaveManager } from '../db/saveManager.js';
 import { initializeBrainDatabase } from '../db/seedDatabase.js';
+import { computeResetNodePositions } from '../features/network/layoutEngine.js';
 
 /**
  * Connects React state to IndexedDB (Dexie.js) with automatic debounced saving,
@@ -8,6 +9,7 @@ import { initializeBrainDatabase } from '../db/seedDatabase.js';
  */
 export function useBrainDatabase() {
   const saveManagerRef = useRef(null);
+  const nodesRef = useRef([]);
 
   const [loadState, setLoadState] = useState('loading'); // 'loading' | 'ready' | 'error'
   const [loadError, setLoadError] = useState(null);
@@ -34,6 +36,7 @@ export function useBrainDatabase() {
 
     try {
       const loaded = await initializeBrainDatabase();
+      nodesRef.current = loaded.nodes;
       setNodes(loaded.nodes);
       setConnections(loaded.connections);
       setDocuments(loaded.documents);
@@ -89,6 +92,7 @@ export function useBrainDatabase() {
         };
         return updatedRecord;
       });
+      nodesRef.current = next;
       if (updatedRecord && saveManagerRef.current) {
         saveManagerRef.current.markDirty('nodes', updatedRecord);
       }
@@ -114,6 +118,7 @@ export function useBrainDatabase() {
           };
           return movedRecord;
         });
+        nodesRef.current = next;
         if (movedRecord && saveManagerRef.current) {
           saveManagerRef.current.markDirty('nodes', movedRecord);
         }
@@ -127,6 +132,31 @@ export function useBrainDatabase() {
   const saveNow = useCallback(async () => {
     if (!saveManagerRef.current) return;
     await saveManagerRef.current.flushNow();
+  }, []);
+
+  // Restores all node positions to their default layout and saves immediately to IndexedDB
+  // without deleting or modifying any content, connections, or custom nodes.
+  const resetNodePositions = useCallback(async () => {
+    const prev = nodesRef.current;
+    const next = computeResetNodePositions(prev);
+    const changedNodes = next.filter((node, idx) => {
+      const old = prev[idx];
+      return (
+        old.position?.x !== node.position?.x ||
+        old.position?.y !== node.position?.y ||
+        Boolean(old.position?.locked) !== Boolean(node.position?.locked)
+      );
+    });
+
+    nodesRef.current = next;
+    setNodes(next);
+
+    if (saveManagerRef.current && changedNodes.length > 0) {
+      for (const node of changedNodes) {
+        saveManagerRef.current.markDirty('nodes', node);
+      }
+      await saveManagerRef.current.flushNow();
+    }
   }, []);
 
   return {
@@ -143,6 +173,7 @@ export function useBrainDatabase() {
     saveState,
     updateNode,
     moveNode,
+    resetNodePositions,
     saveNow,
   };
 }
