@@ -4,6 +4,7 @@ import {
   Check,
   Maximize2,
   Pencil,
+  Plus,
   Search,
   Sparkles,
 } from 'lucide-react';
@@ -38,6 +39,12 @@ export default function TopicWorkspaceView({
   onBackToBrain,
   onOpenTopic,
   onUpdateNode,
+  onAddConnection,
+  onUpdateConnection,
+  onDeleteConnection,
+  onExtractUrl,
+  onRequestDeleteNode,
+  onOpenAddKnowledge,
 }) {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -320,16 +327,28 @@ export default function TopicWorkspaceView({
               </div>
             </div>
 
-            {topic.type !== 'central' && (
-              <button
-                type="button"
-                className={`panel-action-btn ${editingTopic ? 'is-active' : ''}`}
-                onClick={() => setEditingTopic((prev) => !prev)}
-              >
-                {editingTopic ? <Check size={13} /> : <Pencil size={13} />}
-                <span>{editingTopic ? 'Done' : 'Edit'}</span>
-              </button>
-            )}
+            <div className="side-panel-actions">
+              {onOpenAddKnowledge && (
+                <button
+                  type="button"
+                  className="primary-btn compact-action-btn"
+                  onClick={() => onOpenAddKnowledge(topic.id)}
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  <span>Add</span>
+                </button>
+              )}
+              {topic.type !== 'central' && (
+                <button
+                  type="button"
+                  className={`panel-action-btn ${editingTopic ? 'is-active' : ''}`}
+                  onClick={() => setEditingTopic((prev) => !prev)}
+                >
+                  {editingTopic ? <Check size={13} /> : <Pencil size={13} />}
+                  <span>{editingTopic ? 'Done' : 'Edit'}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="topic-toolbar is-compact">
@@ -536,7 +555,13 @@ export default function TopicWorkspaceView({
           onClose={() => setActiveNodeId(null)}
           onSelectNode={(id) => setActiveNodeId(id)}
           onUpdateNode={onUpdateNode}
+          onAddConnection={onAddConnection}
+          onUpdateConnection={onUpdateConnection}
+          onDeleteConnection={onDeleteConnection}
+          onExtractUrl={onExtractUrl}
+          onRequestDeleteNode={onRequestDeleteNode}
           onOpenTopic={onOpenTopic}
+          onOpenAddKnowledge={onOpenAddKnowledge}
         />
       )}
     </div>

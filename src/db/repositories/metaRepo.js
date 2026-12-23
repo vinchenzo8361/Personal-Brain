@@ -12,3 +12,11 @@ export async function setMeta(key, value, database = db) {
 export async function getAllBrainCells(database = db) {
   return database.brainCells.toArray();
 }
+
+export async function saveTrashEntry(entry, database = db) {
+  return database.trash.put(entry);
+}
+
+export async function deleteTrashEntry(id, database = db) {
+  return database.trash.delete(id);
+}

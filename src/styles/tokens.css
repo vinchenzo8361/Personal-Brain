@@ -1,21 +1,36 @@
 :root {
-  /* Core dark obsidian / slate palette */
-  --bg-base: #070b12;
-  --bg-surface: #0e1522;
-  --bg-elevated: #141e30;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-accent: rgba(56, 189, 248, 0.35);
+  /* Layered dark obsidian / charcoal / graphite / deep-navy palette */
+  --bg-void: #020408;          /* Main network void backdrop */
+  --bg-base: #070b13;          /* App base behind workspace views */
+  --bg-nav: #0c1424;           /* Deep navy-charcoal top navigation bar */
+  --bg-workspace: #090e18;     /* Topic workspace & Library canvas */
+  --bg-workspace-bar: #0f1728; /* Distinct navy header bars inside workspaces */
+  --bg-panel: #131922;         /* Dark graphite right-side inspector panel */
+  --bg-surface: #151c27;       /* Charcoal-graphite secondary surface */
+  --bg-card: #17202e;          /* Elevated card container */
+  --bg-card-hover: #1e2a3d;    /* Interactive card hover */
+  --bg-input: #0a101a;         /* Deep crisp field background */
+  --bg-selected: #142840;      /* Deep navy selected state */
+  --bg-elevated: #1c2534;      /* Floating buttons & toolbar chips */
+
+  /* Borders & separators */
+  --border-subtle: rgba(148, 168, 196, 0.16);
+  --border-strong: rgba(148, 168, 196, 0.28);
+  --border-accent: rgba(107, 163, 214, 0.45);
+  --border-selected: #4c7da8;
 
   /* Typography */
-  --text-primary: #e6edf7;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #e6ecf5;
+  --text-secondary: #a1b0c6;
+  --text-muted: #708199;
 
-  /* Restrained accent palette (mapped to node types in Part A) */
-  --accent-cyan: #38bdf8;
-  --accent-blue: #60a5fa;
-  --accent-teal: #2dd4bf;
-  --accent-amber: #fbbf24;
+  /* Restrained Machine-inspired steel-blue, muted cyan, teal & amber accents */
+  --accent-steel: #6ba3d6;
+  --accent-cyan: #4fb8dc;
+  --accent-blue: #5c92d1;
+  --accent-teal: #38a89d;
+  --accent-amber: #d9a043;
+  --accent-danger: #d46a6a;
 
   /* Layout & radius */
   --radius-sm: 6px;

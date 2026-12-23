@@ -3,6 +3,7 @@ import {
   Compass,
   LayoutDashboard,
   Library,
+  Plus,
   Route,
   Sparkles,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ export const NAV_ITEMS = [
 export default function TopNav({
   activeView,
   onChangeView,
+  onOpenAddKnowledge,
   saveState,
   storagePersistence,
   onSaveNow,
@@ -54,11 +56,22 @@ export default function TopNav({
         })}
       </nav>
 
-      <SaveStatus
-        saveState={saveState}
-        storagePersistence={storagePersistence}
-        onSaveNow={onSaveNow}
-      />
+      <div className="nav-right-group">
+        <button
+          type="button"
+          className="nav-add-btn"
+          onClick={() => onOpenAddKnowledge('')}
+        >
+          <Plus size={14} aria-hidden="true" />
+          <span className="nav-add-label">Add Knowledge</span>
+        </button>
+
+        <SaveStatus
+          saveState={saveState}
+          storagePersistence={storagePersistence}
+          onSaveNow={onSaveNow}
+        />
+      </div>
     </header>
   );
 }
