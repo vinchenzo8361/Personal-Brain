@@ -42,14 +42,14 @@ export function getEdgeControlPoint(sourceNode, targetNode, connection) {
   const isParentEdge = connection.relationshipType === 'part_of' &&
     (sourceNode.parentTopicId === targetNode.id || targetNode.parentTopicId === sourceNode.id);
 
-  // Primary dendritic trunks sweep organically; cross-topic edges arc wider to stay distinct
-  const isPrimaryTrunk =
+  // Keep cross-topic and structural lines crisp with gentle organic deflection
+  const isPrimaryLink =
     isParentEdge && (sourceNode.type === 'central' || targetNode.type === 'central');
-  const curvature = isPrimaryTrunk
-    ? Math.min(52, dist * 0.14)
+  const curvature = isPrimaryLink
+    ? Math.min(34, dist * 0.09)
     : isParentEdge
-      ? Math.min(34, dist * 0.16)
-      : Math.min(58, dist * 0.21);
+      ? Math.min(24, dist * 0.11)
+      : Math.min(44, dist * 0.16);
 
   const nx = -dy / dist;
   const ny = dx / dist;
@@ -117,12 +117,14 @@ export function findConnectionAtWorld(
     const { cx, cy, isParentEdge } = getEdgeControlPoint(src, dst, conn);
     if (!isParentEdge && !showCrossLinks) continue;
 
-    // Match renderer progressive zoom visibility so hidden edges are never hovered
-    const srcMeta = getNodeTypeMeta(src.type);
-    const dstMeta = getNodeTypeMeta(dst.type);
-    const srcVisible = zoom >= srcMeta.minZoomForNode || src.type === 'topic' || src.type === 'central';
-    const dstVisible = zoom >= dstMeta.minZoomForNode || dst.type === 'topic' || dst.type === 'central';
-    if (!srcVisible || !dstVisible) continue;
+    // Match renderer progressive zoom visibility so hidden structural edges aren't hovered
+    if (isParentEdge) {
+      const srcMeta = getNodeTypeMeta(src.type);
+      const dstMeta = getNodeTypeMeta(dst.type);
+      const srcVisible = zoom >= srcMeta.minZoomForNode || src.type === 'topic' || src.type === 'central';
+      const dstVisible = zoom >= dstMeta.minZoomForNode || dst.type === 'topic' || dst.type === 'central';
+      if (!srcVisible || !dstVisible) continue;
+    }
 
     const sx = src.position?.x ?? 0;
     const sy = src.position?.y ?? 0;

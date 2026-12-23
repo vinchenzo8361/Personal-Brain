@@ -271,42 +271,53 @@ export default function TopicWorkspaceView({
   return (
     <div className="topic-workspace-shell">
       <div className="topic-workspace">
-        {/* Sticky topic header */}
-        <header className="topic-header">
-          <div className="topic-header-top">
-            <div className="topic-header-nav">
+        {/* Compact sticky workspace toolbar (keeps maximum height for content) */}
+        <header className="topic-header is-compact">
+          <div className="topic-header-bar">
+            <div className="topic-header-left">
               <button
                 type="button"
-                className="primary-btn"
+                className="compact-back-btn"
                 onClick={onBackToBrain}
+                title="Back to full network view"
               >
-                <ArrowLeft size={15} aria-hidden="true" />
-                Back to Brain
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>Brain</span>
               </button>
 
-              <nav className="topic-breadcrumbs" aria-label="Topic breadcrumb">
-                <button
-                  type="button"
-                  className="breadcrumb-link"
-                  onClick={onBackToBrain}
-                >
-                  Personal Brain
-                </button>
-                {parentTopic && parentTopic.type !== 'central' && (
-                  <>
-                    <span aria-hidden="true">/</span>
-                    <button
-                      type="button"
-                      className="breadcrumb-link"
-                      onClick={() => onOpenTopic(parentTopic.id)}
-                    >
-                      {parentTopic.title}
-                    </button>
-                  </>
+              <span className="topic-bar-sep" aria-hidden="true">/</span>
+
+              {parentTopic && parentTopic.type !== 'central' && (
+                <>
+                  <button
+                    type="button"
+                    className="breadcrumb-link compact-crumb"
+                    onClick={() => onOpenTopic(parentTopic.id)}
+                  >
+                    {parentTopic.title}
+                  </button>
+                  <span className="topic-bar-sep" aria-hidden="true">/</span>
+                </>
+              )}
+
+              <span
+                className="node-chip-dot"
+                style={{ backgroundColor: topicMeta.color }}
+                aria-hidden="true"
+              />
+              <h1 className="topic-title-compact">{topic.title}</h1>
+
+              <div className="topic-inline-stats">
+                <span className="compact-stat">{topicMeta.shortLabel}</span>
+                <span className="compact-stat">{descendantNodes.length} nodes</span>
+                <span className="compact-stat is-accent">
+                  <Sparkles size={10} aria-hidden="true" />
+                  {crossConnections.length} cross-links
+                </span>
+                {topic.isSample && (
+                  <span className="compact-stat is-muted">Sample</span>
                 )}
-                <span aria-hidden="true">/</span>
-                <span className="breadcrumb-current">{topic.title}</span>
-              </nav>
+              </div>
             </div>
 
             {topic.type !== 'central' && (
@@ -315,66 +326,13 @@ export default function TopicWorkspaceView({
                 className={`panel-action-btn ${editingTopic ? 'is-active' : ''}`}
                 onClick={() => setEditingTopic((prev) => !prev)}
               >
-                {editingTopic ? <Check size={14} /> : <Pencil size={14} />}
-                <span>{editingTopic ? 'Done Editing' : 'Edit Topic'}</span>
+                {editingTopic ? <Check size={13} /> : <Pencil size={13} />}
+                <span>{editingTopic ? 'Done' : 'Edit'}</span>
               </button>
             )}
           </div>
 
-          <div className="topic-hero">
-            <div className="topic-hero-badges">
-              <span
-                className="type-badge"
-                style={{ borderColor: topicMeta.color, color: topicMeta.coreColor }}
-              >
-                <span
-                  className="type-badge-dot"
-                  style={{ backgroundColor: topicMeta.color }}
-                  aria-hidden="true"
-                />
-                {topicMeta.label}
-              </span>
-              {topic.isSample && (
-                <span className="meta-pill is-subtle">Sample Branch</span>
-              )}
-              <span className="meta-pill is-subtle">
-                {descendantNodes.length} connected nodes
-              </span>
-              <span className="meta-pill">
-                <Sparkles size={11} aria-hidden="true" />
-                {crossConnections.length} cross-topic links
-              </span>
-            </div>
-
-            {editingTopic && topic.type !== 'central' ? (
-              <div className="topic-inline-edit">
-                <input
-                  type="text"
-                  className="editor-input topic-title-input"
-                  value={topic.title}
-                  onChange={(e) => onUpdateNode(topic.id, { title: e.target.value })}
-                  aria-label="Topic title"
-                />
-                <textarea
-                  className="editor-textarea"
-                  rows={3}
-                  value={topic.content}
-                  onChange={(e) => onUpdateNode(topic.id, { content: e.target.value })}
-                  aria-label="Topic description"
-                />
-              </div>
-            ) : (
-              <>
-                <h1 className="topic-title">{topic.title}</h1>
-                <p className="topic-description">
-                  {topic.content || 'No description added yet.'}
-                </p>
-              </>
-            )}
-          </div>
-
-          {/* Filters + Search bar */}
-          <div className="topic-toolbar">
+          <div className="topic-toolbar is-compact">
             <div className="topic-filters" role="tablist" aria-label="Filter topic nodes">
               {FILTER_OPTIONS.map((opt) => {
                 const count = counts[opt.id] ?? 0;
@@ -396,11 +354,11 @@ export default function TopicWorkspaceView({
               })}
             </div>
 
-            <label className="topic-search">
-              <Search size={14} aria-hidden="true" />
+            <label className="topic-search is-compact">
+              <Search size={13} aria-hidden="true" />
               <input
                 type="search"
-                placeholder={`Filter within ${topic.title}...`}
+                placeholder={`Filter ${topic.title}...`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -408,8 +366,36 @@ export default function TopicWorkspaceView({
           </div>
         </header>
 
-        {/* Scrollable topic content */}
+        {/* Scrollable topic content (description lives here so header stays compact!) */}
         <div className="topic-content-scroll">
+          {editingTopic && topic.type !== 'central' ? (
+            <section className="topic-summary-strip is-editing">
+              <label className="editor-label" htmlFor="topic-edit-title">
+                Topic Title
+              </label>
+              <input
+                id="topic-edit-title"
+                type="text"
+                className="editor-input topic-title-input"
+                value={topic.title}
+                onChange={(e) => onUpdateNode(topic.id, { title: e.target.value })}
+              />
+              <label className="editor-label" htmlFor="topic-edit-desc">
+                Description
+              </label>
+              <textarea
+                id="topic-edit-desc"
+                className="editor-textarea"
+                rows={3}
+                value={topic.content}
+                onChange={(e) => onUpdateNode(topic.id, { content: e.target.value })}
+              />
+            </section>
+          ) : (
+            topic.content && (
+              <p className="topic-summary-strip">{topic.content}</p>
+            )
+          )}
           {showNodeSections && subtopicSections.map(({ sub, visibleChildren }) => (
             <section key={sub.id} className="topic-branch-section">
               <div className="topic-branch-header">

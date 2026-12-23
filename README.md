@@ -4,13 +4,13 @@ A local-first, interactive personal external brain where knowledge connects, gro
 
 ## Status
 
-**Current phase:** Part B (Enhanced) — Database, Biological Neuron Layout & Full-Screen Topic View
+**Current phase:** Part B (Refined) — Database, *The Machine* Network Visuals & Compact Topic View
 
 ## Tech Stack
 
 - **UI:** React + Vite (JavaScript) + plain CSS with design tokens
 - **Icons:** `lucide-react`
-- **Network Visualization:** HTML5 Canvas 2D + `d3-force` (local settle-and-stop positioning, biological neuron morphology)
+- **Network Visualization:** HTML5 Canvas 2D + `d3-force` (local settle-and-stop positioning, *Person of Interest* "The Machine"-inspired information network)
 - **Local Storage:** IndexedDB via `Dexie.js` (auto-save + manual Save + retry + safe v1→v2 sample migration)
 - **Document Editor:** Tiptap (Part D)
 - **Exports:** JSON, Markdown, HTML, and ZIP via `jszip` (Part H)
@@ -18,11 +18,11 @@ A local-first, interactive personal external brain where knowledge connects, gro
 ## Project Structure
 
 - `src/styles/` — Design tokens, global dark theme, and responsive layout CSS
-- `src/data/` — Semantic node types, 10 relationship types, and ~287-node biological-neuron sample brain
+- `src/data/` — Semantic node types, 10 relationship types, and ~287-node interconnected sample brain
 - `src/db/` — IndexedDB database (`Dexie.js`), repositories, safe seeding/migration, and save manager
 - `src/models/` — Data factory helpers (`brainCellId`, nodes, connections, document links)
-- `src/features/network/` — Brain canvas, organic neuron soma/dendrite renderer, hit-testing, and local layout engine
-- `src/features/knowledge/` — Wider node side panel with inline editing + full-screen `TopicWorkspaceView`
+- `src/features/network/` — Brain canvas, Machine-inspired network renderer, hit-testing, and local layout engine
+- `src/features/knowledge/` — Wider node side panel with inline editing + compact-header full-screen `TopicWorkspaceView`
 - `src/features/documents/` — Live combined and standalone documents (Part D)
 - `src/features/connections/` — Relationships and local suggestions (Part E)
 - `src/features/discovery/` — Search, Library, Explore, Pathways, Dashboard (Part F)
